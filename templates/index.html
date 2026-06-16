@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-Powered Insider Threat Detection System</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0e1a;
+      font-family: 'Hanken Grotesk', sans-serif;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* ── animated background ─────────────────────────────────── */
+    .bg-scene {
+      position: fixed; inset: 0; z-index: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .inner {
+      --w: 120px; --h: 600px; --tz: 380px;
+      --rx: -12deg; --pv: 1100px;
+      position: absolute;
+      width: var(--w); height: var(--h);
+      top: calc(50% - 300px); left: calc(50% - 60px);
+      transform-style: preserve-3d;
+      animation: spin 22s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: perspective(var(--pv)) rotateX(var(--rx)) rotateY(0); }
+      to   { transform: perspective(var(--pv)) rotateX(var(--rx)) rotateY(1turn); }
+    }
+    .bc {
+      position: absolute; border-radius: 16px; overflow: hidden; inset: 0;
+      transform: rotateY(calc((360deg / 10) * var(--i))) translateZ(var(--tz));
+    }
+    .bi {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle,
+        rgba(var(--c), .45) 0%, rgba(var(--c), .82) 70%, rgba(var(--c), 1) 100%);
+    }
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(8, 12, 24, .48); z-index: 1;
+    }
+
+    /* ── layout ──────────────────────────────────────────────── */
+    .content {
+      position: relative; z-index: 2;
+      padding: 18px 22px;
+      max-width: 1400px; margin: 0 auto;
+    }
+
+    /* ── topbar ──────────────────────────────────────────────── */
+    .topbar {
+      text-align: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: .5px solid rgba(255,255,255,.07);
+    }
+    .brand-title {
+      font-size: 18px; font-weight: 700;
+      color: #fff; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 4px;
+    }
+    .brand-title i { color: #f0c040; margin-right: 8px; }
+    .brand-sub { font-size: 12px; color: #64748b; letter-spacing: .04em; }
+    .online {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: #4ade80;
+      background: rgba(34,197,94,.08);
+      border: .5px solid rgba(34,197,94,.2);
+      padding: 3px 10px; border-radius: 20px; margin-top: 6px;
+    }
+    .pulse { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+
+    /* ── cards ───────────────────────────────────────────────── */
+    .card {
+      background: rgba(10,14,26,.45);
+      border: .5px solid rgba(255,255,255,.1);
+      border-radius: 14px; padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .ct {
+      font-size: 10px; font-weight: 700; color: #64748b;
+      display: flex; align-items: center; gap: 5px;
+      margin-bottom: 11px;
+      text-transform: uppercase; letter-spacing: .08em;
+    }
+    .ct i { color: #f0c040; font-size: 13px; }
+
+    /* ── grid ────────────────────────────────────────────────── */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 230px 155px 1fr;
+      gap: 12px; margin-bottom: 12px;
+    }
+    .grid-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 900px) {
+      .grid-main { grid-template-columns: 1fr; }
+      .grid-bot  { grid-template-columns: 1fr; }
+    }
+
+    /* ── form controls ───────────────────────────────────────── */
+    select {
+      width: 100%;
+      background: rgba(255,255,255,.05);
+      border: .5px solid rgba(255,255,255,.12);
+      border-radius: 8px; color: #f1f5f9;
+      padding: 8px 10px; font-size: 13px;
+      font-family: 'Hanken Grotesk', sans-serif;
+      outline: none; margin-bottom: 10px; cursor: pointer;
+    }
+    select option { background: #0a0e1a; }
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, #f0c040, #d4920a);
+      color: #0a0e1a; border: none; border-radius: 8px;
+      padding: 10px; font-size: 13px;
+      font-family: 'Hanken Grotesk', sans-serif;
+      cursor: pointer; font-weight: 700;
+      letter-spacing: .5px; text-transform: uppercase;
+      transition: opacity .2s;
+    }
+    .btn:hover  { opacity: .9; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── model stats ──────────────────────────────────────────── */
+    .ms {
+      display: flex; justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: .5px solid rgba(255,255,255,.04);
+      font-size: 11px;
+    }
+    .ms:last-child { border: none; }
+    .msl { color: #64748b; }
+    .msv { color: #fcd34d; font-weight: 500; }
+
+    /* ── score card ───────────────────────────────────────────── */
+    .score-card {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 220px; gap: 7px;
+    }
+    .score-eye { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: .1em; }
+    .score-circle {
+      width: 112px; height: 112px; border-radius: 50%;
+      background: rgba(0,0,0,.25);
+      border: 2px solid rgba(240,192,64,.2);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      transition: border-color .6s;
+    }
+    .score-big {
+      font-size: 42px; font-weight: 700; line-height: 1;
+      transition: color .5s; color: #1e293b;
+    }
+    .score-den { font-size: 12px; color: #334155; margin-top: 1px; }
+    .score-bar-wrap {
+      width: 100%; height: 5px;
+      background: rgba(255,255,255,.06);
+      border-radius: 3px; overflow: hidden;
+    }
+    .score-bar {
+      height: 100%; border-radius: 3px;
+      width: 0%; transition: width 1.3s ease;
+    }
+    .slbl {
+      font-size: 11px; padding: 3px 14px;
+      border-radius: 20px; font-weight: 700;
+      letter-spacing: .5px; text-transform: uppercase;
+    }
+    .lbl-idle { background: rgba(148,163,184,.1); color: #475569; }
+    .lbl-mal  { background: rgba(239,68,68,.12);  color: #fca5a5; border: .5px solid rgba(239,68,68,.3); }
+    .lbl-norm { background: rgba(34,197,94,.1);   color: #86efac; border: .5px solid rgba(34,197,94,.22); }
+    .sconf { font-size: 10px; color: #475569; }
+
+    /* ── alert banner ─────────────────────────────────────────── */
+    .alert-b {
+      display: none; border-radius: 8px;
+      padding: 9px 13px; font-size: 12px;
+      font-weight: 500; margin-bottom: 10px; line-height: 1.5;
+    }
+    .alert-m { background: rgba(239,68,68,.08); border: .5px solid rgba(239,68,68,.25); color: #fca5a5; }
+    .alert-n { background: rgba(34,197,94,.08); border: .5px solid rgba(34,197,94,.2);  color: #86efac; }
+
+    /* ── risk indicators ──────────────────────────────────────── */
+    .ri {
+      background: rgba(0,0,0,.2); border-radius: 8px;
+      padding: 9px 11px; display: flex; gap: 9px;
+      border-left: 2px solid transparent; margin-bottom: 7px;
+    }
+    .ri-high   { border-left-color: #f87171; }
+    .ri-medium { border-left-color: #f0c040; }
+    .ri-low    { border-left-color: #2dd4bf; }
+    .ri-txt { font-size: 12px; color: #e2e8f0; line-height: 1.6; }
+
+    /* ── SHAP rows ────────────────────────────────────────────── */
+    .shap-row {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 0;
+      border-bottom: .5px solid rgba(255,255,255,.04);
+    }
+    .sf {
+      font-size: 11px; color: #94a3b8;
+      width: 160px; flex-shrink: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .sbw {
+      flex: 1; height: 4px;
+      background: rgba(255,255,255,.05);
+      border-radius: 2px; overflow: hidden;
+    }
+    .sbf { height: 100%; border-radius: 2px; transition: width .8s ease; }
+    .brd { background: #f87171; }
+    .btl { background: #2dd4bf; }
+    .ssc { font-size: 11px; width: 42px; text-align: right; flex-shrink: 0; }
+    .scr { color: #f87171; }
+    .sct { color: #2dd4bf; }
+
+    /* ── summary box ──────────────────────────────────────────── */
+    .human-box {
+      background: rgba(240,192,64,.05);
+      border: .5px solid rgba(240,192,64,.18);
+      border-radius: 8px; padding: 10px 12px;
+      margin-top: 10px; display: none;
+    }
+    .human-lbl {
+      font-size: 9px; color: #f0c040;
+      text-transform: uppercase; letter-spacing: .08em;
+      font-weight: 700; margin-bottom: 5px;
+    }
+    .human-txt { font-size: 12px; color: #e2e8f0; line-height: 1.65; }
+
+    /* ── outcome badge ────────────────────────────────────────── */
+    .outcome-badge {
+      display: inline-block; font-size: 10px;
+      padding: 2px 10px; border-radius: 20px;
+      font-weight: 700; text-transform: uppercase;
+      letter-spacing: .05em; margin-top: 6px;
+    }
+    .ob-tp { background: rgba(34,197,94,.1);  color: #86efac; border: .5px solid rgba(34,197,94,.2); }
+    .ob-tn { background: rgba(100,116,139,.1); color: #94a3b8; border: .5px solid rgba(100,116,139,.2); }
+    .ob-fp { background: rgba(239,68,68,.1);  color: #fca5a5; border: .5px solid rgba(239,68,68,.2); }
+    .ob-fn { background: rgba(245,158,11,.1); color: #fbbf24; border: .5px solid rgba(245,158,11,.2); }
+
+    /* ── bd rows ──────────────────────────────────────────────── */
+    .bd-row { margin-bottom: 9px; }
+    .bd-top { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .bd-lbl { font-size: 11px; color: #94a3b8; }
+    .bd-val { font-size: 11px; font-weight: 700; }
+    .bd-bar-wrap { height: 5px; background: rgba(255,255,255,.05); border-radius: 3px; overflow: hidden; }
+    .bd-bar { height: 100%; border-radius: 3px; transition: width .8s ease; }
+
+    /* ── idle placeholder ─────────────────────────────────────── */
+    .idle {
+      font-size: 12px; color: #1e293b;
+      text-align: center; padding: 20px 0; font-style: italic;
+    }
+
+    /* ── spinner ──────────────────────────────────────────────── */
+    .spinner {
+      display: none; width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,.1);
+      border-top-color: #f0c040; border-radius: 50%;
+      animation: rot .7s linear infinite; margin: 10px auto;
+    }
+    @keyframes rot { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ── Animated background ──────────────────────────────────────────────── -->
+<div class="bg-scene">
+  <div class="inner">
+    <div class="bc" style="--i:0;border:2px solid rgba(142,249,252,.7)"><div class="bi" style="--c:142,249,252"></div></div>
+    <div class="bc" style="--i:1;border:2px solid rgba(142,252,204,.7)"><div class="bi" style="--c:142,252,204"></div></div>
+    <div class="bc" style="--i:2;border:2px solid rgba(142,252,157,.7)"><div class="bi" style="--c:142,252,157"></div></div>
+    <div class="bc" style="--i:3;border:2px solid rgba(215,252,142,.7)"><div class="bi" style="--c:215,252,142"></div></div>
+    <div class="bc" style="--i:4;border:2px solid rgba(252,252,142,.7)"><div class="bi" style="--c:252,252,142"></div></div>
+    <div class="bc" style="--i:5;border:2px solid rgba(252,208,142,.7)"><div class="bi" style="--c:252,208,142"></div></div>
+    <div class="bc" style="--i:6;border:2px solid rgba(252,142,142,.7)"><div class="bi" style="--c:252,142,142"></div></div>
+    <div class="bc" style="--i:7;border:2px solid rgba(252,142,239,.7)"><div class="bi" style="--c:252,142,239"></div></div>
+    <div class="bc" style="--i:8;border:2px solid rgba(204,142,252,.7)"><div class="bi" style="--c:204,142,252"></div></div>
+    <div class="bc" style="--i:9;border:2px solid rgba(142,202,252,.7)"><div class="bi" style="--c:142,202,252"></div></div>
+  </div>
+  <div class="overlay"></div>
+</div>
+
+<!-- ── Main content ─────────────────────────────────────────────────────── -->
+<div class="content">
+
+  <div class="topbar">
+    <div class="brand-title">
+      <i class="ti ti-shield-lock"></i>AI-Powered Insider Threat Detection System
+    </div>
+    <div class="brand-sub">Employee Behavioural Analysis</div>
+    <div><div class="online"><div class="pulse"></div> System Online</div></div>
+  </div>
+
+  <!-- Top row -->
+  <div class="grid-main">
+
+    <!-- Select employee -->
+    <div class="card">
+      <div class="ct"><i class="ti ti-user-search"></i> Select Employee</div>
+      <div style="font-size:10px;color:#64748b;margin-bottom:4px">Employee index number</div>
+      <select id="emp-sel">
+      <option value="">Select index</option>
+      {% for item in indices %}
+      <option value="{{ item.index }}">
+        {{ item.index }} — {{ item.label }}
+      </option>
+      {% endfor %}
+    </select>
+      <div id="alert-b" class="alert-b"></div>
+      <button class="btn" id="analyse-btn" onclick="analyse()">
+        <i class="ti ti-scan" style="margin-right:5px"></i>Analyse
+      </button>
+      <div class="spinner" id="spinner"></div>
+      <div style="margin-top:12px">
+        <div class="ms"><span class="msl">Accuracy</span> <span class="msv">95.8%</span></div>
+        <div class="ms"><span class="msl">F1 Score</span> <span class="msv">0.682</span></div>
+        <div class="ms"><span class="msl">Recall</span>   <span class="msv">84.0%</span></div>
+        <div class="ms"><span class="msl">Precision</span><span class="msv">57.5%</span></div>
+      </div>
+    </div>
+
+    <!-- Risk score -->
+    <div class="card score-card">
+      <div class="score-eye">Risk Score</div>
+      <div class="score-circle" id="score-circle">
+        <div class="score-big" id="score-num">0</div>
+        <div class="score-den">/100</div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar" id="score-bar"></div></div>
+      <div class="slbl lbl-idle" id="score-lbl">Awaiting</div>
+      <div class="sconf" id="conf-txt"></div>
+      <div id="outcome-wrap"></div>
+    </div>
+
+    <!-- Key risk indicators -->
+    <div class="card">
+      <div class="ct"><i class="ti ti-alert-triangle"></i> Key Risk Indicators</div>
+      <div id="risk-content"><div class="idle">Select an employee and click Analyse</div></div>
+      <div class="human-box" id="human-box">
+        <div class="human-lbl"><i class="ti ti-message" style="margin-right:4px"></i>Summary</div>
+        <div class="human-txt" id="human-txt"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom row -->
+  <div class="grid-bot">
+
+    <div class="card">
+      <div class="ct"><i class="ti ti-chart-bar"></i> Feature Contributions</div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:9px">
+        <span style="color:#f87171">Red</span> increases risk &middot;
+        <span style="color:#2dd4bf">Teal</span> reduces risk
+      </div>
+      <div id="shap-content"><div class="idle">Run an analysis first</div></div>
+    </div>
+
+    <div class="card">
+      <div class="ct"><i class="ti ti-gauge"></i> Risk Score Breakdown</div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:10px">
+        Percentage contribution of each behaviour to the overall risk score
+      </div>
+      <div id="breakdown-content"><div class="idle">Run an analysis first</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const SEV_CLASS = { high: 'ri-high', medium: 'ri-medium', low: 'ri-low' };
+  const SEV_COLOR = { high: '#f87171', medium: '#f0c040', low: '#2dd4bf' };
+  const OUT_CLASS = {
+    true_positive : 'ob-tp', true_negative : 'ob-tn',
+    false_positive: 'ob-fp', false_negative: 'ob-fn',
+  };
+  const OUT_LABEL = {
+    true_positive : 'True Positive',  true_negative : 'True Negative',
+    false_positive: 'False Positive', false_negative: 'False Negative',
+  };
+
+  async function analyse() {
+    const sel = document.getElementById('emp-sel');
+    if (!sel.value) { alert('Please select an employee index.'); return; }
+
+    const btn     = document.getElementById('analyse-btn');
+    const spinner = document.getElementById('spinner');
+    btn.disabled          = true;
+    spinner.style.display = 'block';
+
+    try {
+      const res  = await fetch('/api/analyse/' + sel.value);
+      const data = await res.json();
+      if (data.error) { alert('Error: ' + data.error); return; }
+      render(data);
+    } catch (e) {
+      alert('Could not reach the server. Make sure app.py is running on port 5000.');
+    } finally {
+      btn.disabled          = false;
+      spinner.style.display = 'none';
+    }
+  }
+
+  function render(d) {
+    // score circle
+    const col = d.risk_score >= 70 ? '#ef4444' : d.risk_score >= 40 ? '#f0c040' : '#22c55e';
+    const sn  = document.getElementById('score-num');
+    const sb  = document.getElementById('score-bar');
+    const sc  = document.getElementById('score-circle');
+    sb.style.background  = col;
+    sn.style.color       = col;
+    sc.style.borderColor = col;
+    let cur = 0;
+    const t = setInterval(() => {
+      cur = Math.min(cur + 2, d.risk_score);
+      sn.textContent  = cur;
+      sb.style.width  = cur + '%';
+      if (cur >= d.risk_score) clearInterval(t);
+    }, 18);
+
+    // label + confidence
+    const sl = document.getElementById('score-lbl');
+    sl.className = 'slbl ' + (d.label === 'Malicious' ? 'lbl-mal' : 'lbl-norm');
+    sl.textContent  = d.label;
+    document.getElementById('conf-txt').textContent = 'Confidence: ' + d.confidence + '%';
+
+    // outcome badge
+    document.getElementById('outcome-wrap').innerHTML =
+      '<span class="outcome-badge ' + (OUT_CLASS[d.outcome] || '') + '">'
+      + (OUT_LABEL[d.outcome] || '') + '</span>';
+
+    // alert banner
+    const ab = document.getElementById('alert-b');
+    ab.style.display = 'block';
+    if (d.label === 'Malicious') {
+      ab.className = 'alert-b alert-m';
+      ab.innerHTML = '<i class="ti ti-alert-triangle" style="margin-right:5px"></i>'
+                   + '<strong>Threat detected</strong> — behaviour matches known insider threat patterns.';
+    } else {
+      ab.className = 'alert-b alert-n';
+      ab.innerHTML = '<i class="ti ti-check" style="margin-right:5px"></i>'
+                   + '<strong>No threat detected</strong> — behaviour is within normal parameters.';
+    }
+
+    // risk indicators
+    document.getElementById('risk-content').innerHTML =
+      d.risk_indicators.map(r =>
+        '<div class="ri ' + (SEV_CLASS[r.severity] || 'ri-low') + '">'
+        + '<i class="ti ' + r.icon + '" style="color:' + (SEV_COLOR[r.severity] || '#2dd4bf')
+        + ';font-size:13px;margin-top:2px;flex-shrink:0"></i>'
+        + '<div class="ri-txt">' + r.message + '</div></div>'
+      ).join('');
+
+    // summary
+    document.getElementById('human-box').style.display = 'block';
+    document.getElementById('human-txt').innerHTML = d.summary;
+
+    // feature contributions
+    document.getElementById('shap-content').innerHTML =
+      d.contributions.map(c => {
+        const pct  = c.pct + '%';
+        const sign = c.direction === 'risk' ? '+' : '−';
+        const val  = Math.abs(Math.round(c.value * 1000) / 10).toFixed(1);
+        return '<div class="shap-row">'
+          + '<div class="sf">' + c.feature + '</div>'
+          + '<div class="sbw"><div class="sbf ' + (c.direction === 'risk' ? 'brd' : 'btl')
+          + '" style="width:' + pct + '"></div></div>'
+          + '<div class="ssc ' + (c.direction === 'risk' ? 'scr' : 'sct') + '">'
+          + sign + val + '%</div></div>';
+      }).join('');
+
+    // risk score breakdown
+    document.getElementById('breakdown-content').innerHTML =
+      d.breakdown.map(b => {
+        const col2 = b.direction === 'risk' ? '#f87171' : '#2dd4bf';
+        return '<div class="bd-row">'
+          + '<div class="bd-top">'
+          + '<span class="bd-lbl">' + b.label + '</span>'
+          + '<span class="bd-val" style="color:' + col2 + '">' + b.score + '%</span>'
+          + '</div>'
+          + '<div class="bd-bar-wrap">'
+          + '<div class="bd-bar" style="width:' + b.score + '%;background:' + col2 + '"></div>'
+          + '</div></div>';
+      }).join('');
+  }
+</script>
+</body>
+</html>
